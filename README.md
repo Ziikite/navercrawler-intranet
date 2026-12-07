@@ -230,10 +230,28 @@ http://localhost:8000
 | 📰 최신 게시글 Top 5 | 가장 최근에 올라온 글 5개 |
 | 📊 키워드 빈도 | 글에 가장 많이 나온 단어 20개. 막대 색으로 그 단어가 **좋은 글/나쁜 글/보통 글** 중 어디에 많이 나왔는지 보여 줍니다. |
 | 💬 감정 분석 | 모은 글 중 **긍정·부정·중립**이 각각 몇 %인지. 가장 긍정적인 글과 가장 부정적인 글도 보여 줍니다. |
+| 🔤 감정 표현 · 연관 키워드 | "좋다", "불편" 같은 감정 표현이 몇 번 나왔고 전체의 몇 %인지. 표현을 누르면 그 표현과 같이 나온 단어와 비율이 펼쳐집니다. |
 | 🕸 연관어 네트워크 | 같이 자주 나오는 단어끼리 선으로 이은 그림. 🟢 초록 = 주로 좋은 글에, 🔴 빨강 = 주로 나쁜 글에, 🔵 파랑 = 보통. 마우스로 끌어 옮기고, 스크롤로 확대할 수 있습니다. |
 | 📋 게시글별 감정 | 모든 글의 점수 표. **+ 점수는 긍정, − 점수는 부정, 0은 중립**입니다. 왜 그 점수인지 근거 단어도 볼 수 있습니다. |
 
 > 감정 점수는 "좋다·불편하다" 같은 **단어로 계산한 추정치**입니다. 비꼬는 말이나 맥락은 놓칠 수 있으니, 중요한 판단 전에는 실제 글을 몇 개 열어 보세요.
+>
+> "엔화 급락"처럼 대상에 따라 뜻이 바뀌는 표현은 **해외여행 이용자 기준**으로 채점합니다(엔화 급락 = 좋음, 수수료 인상 = 나쁨). 규칙은 `data/context_rules.txt`에서 고칠 수 있습니다.
+
+### (선택) AI 모델로 더 정확하게
+
+"충전이 안 돼서 당황했어요"처럼 감정 단어 없이 불만을 말하는 글은 단어 방식으로는 0점(중립)이 됩니다.
+아래를 한 번 더 설치하면, **0점인 글만** AI 모델이 긍정·부정·중립을 판정합니다. (약 1GB, 처음 켤 때 모델 약 400MB를 내려받음)
+
+```
+python3 -m pip install -r requirements-model.txt
+```
+
+- 화면 위쪽 배지가 `✓ AI 모델`이면 켜진 것, `AI 모델 미설치`면 단어 방식으로만 동작하는 것입니다. 둘 다 정상입니다.
+- 게시글 표에서 **AI 모델 판정**, **판정 갈림**(단어 점수와 AI 판정이 다른 글)만 골라 볼 수 있습니다.
+- 회사망에서 `huggingface.co`가 막혀 있으면 모델을 받지 못해 배지에 오류가 뜨지만, 분석은 단어 방식으로 그대로 됩니다.
+- AI 허브 **감정 분류를 위한 대화 음성 데이터셋**의 CSV 파일이 있으면 KoBERT 감정 모델을 직접 학습시킬 수 있습니다: `python3 train_kobert.py 데이터폴더/*.csv`
+  결과(`models/kobert-emotion`)가 있으면 서버가 자동으로 그 모델을 씁니다. CPU로는 몇 시간 걸리니 GPU를 권합니다. Google Colab에서는 `colab_train_kobert.ipynb`를 [colab.research.google.com](https://colab.research.google.com) → 파일 → 노트 업로드로 열고 위에서부터 실행하면 됩니다(T4 GPU로 15~30분).
 
 ### ④ 결과를 메일로 보내기 (선택)
 
@@ -329,16 +347,21 @@ navercrawler-intranet/
 ├── naver.py             # 네이버 검색 API + 카페 탭 수집
 ├── nlp.py               # 형태소 분석(kiwipiepy) + 감정 분석
 ├── requirements.txt     # Python 패키지 목록
+├── requirements-model.txt  # (선택) AI 감정 모델용 torch·transformers
+├── train_kobert.py      # (선택) KoBERT 7감정 모델 학습 → models/kobert-emotion/
+├── kobert_tok.py        # KoBERT 토크나이저 (transformers 기본값의 한글 자모 분해 문제 수정)
 ├── data/
 │   ├── SentiWord_Dict.txt   # KNU SentiLex 감성 사전 (포함됨)
+│   ├── kosac_senti.txt      # KOSAC 감정 어휘 중 KNU에 없는 형용사 15개
+│   ├── context_rules.txt    # 맥락 규칙 (엔화 급락 = +2 등)
 │   └── custom_senti.txt     # 보완 사전 (0점 = KNU 단어 제외)
 └── frontend/
     └── index.html       # 대시보드 화면
 ```
 
-**사용 기술**: FastAPI, kiwipiepy(Java 불필요), KNU SentiLex, Chart.js, D3.js
+**사용 기술**: FastAPI, kiwipiepy(Java 불필요), KNU SentiLex, [KOSAC](https://github.com/snunlp/KOSAC), (선택) [KcBERT 감정 분류 모델](https://huggingface.co/alsgyu/sentiment-analysis-fine-tuned-model), Chart.js, D3.js
 
-**바깥으로 나가는 접속**: `openapi.naver.com`, `search.naver.com`(카페), `cdnjs.cloudflare.com`(차트), `fonts.googleapis.com`(글꼴), 메일 발송 시 SMTP 서버
+**바깥으로 나가는 접속**: `openapi.naver.com`, `search.naver.com`(카페), `cdnjs.cloudflare.com`(차트), `fonts.googleapis.com`(글꼴), 메일 발송 시 SMTP 서버, AI 모델 설치 시 처음 한 번 `huggingface.co`
 
 **참고**
 - 카페는 공식 API에 날짜가 없어 네이버 통합검색 카페 탭을 하루씩 조회합니다. 네이버 화면 구조가 바뀌면 `naver.py`의 `_parse_cafe_html` 수정이 필요합니다.

@@ -251,7 +251,7 @@ python3 -m pip install -r requirements-model.txt
 - 게시글 표에서 **AI 모델 판정**, **판정 갈림**(단어 점수와 AI 판정이 다른 글)만 골라 볼 수 있습니다.
 - 회사망에서 `huggingface.co`가 막혀 있으면 모델을 받지 못해 배지에 오류가 뜨지만, 분석은 단어 방식으로 그대로 됩니다.
 - AI 허브 **감정 분류를 위한 대화 음성 데이터셋**의 CSV 파일이 있으면 KoBERT 감정 모델을 직접 학습시킬 수 있습니다: `python3 train_kobert.py 데이터폴더/*.csv`
-  CSV 3개(`4차_14606.csv`, `5차_10011.csv`, `5차년도_2차_19374.csv`)가 모두 필요합니다. 결과(`models/kobert-emotion`)가 있으면 서버가 자동으로 불러와,
+  CSV 3개(`4차_14606.csv`, `5차_10011.csv`, `5차년도_2차_19374.csv`)가 모두 필요합니다. 학습해 둔 모델은 [GitHub 릴리스](https://github.com/Ziikite/navercrawlerv2/releases/tag/kobert-emotion-v1)에 있어서, `models/kobert-emotion`이 없으면 서버를 처음 켤 때 자동으로 받아(약 340MB)
   긍정·부정은 KcBERT가 그대로 판정하고 KoBERT는 감정 이름(예: 부정·분노)만 붙입니다. 카페 글 점검에서 KoBERT 단독은 질문·정보 글을 '행복'으로 봐 14/24(KcBERT 19/24)였기 때문입니다. 끄려면 `EMOTION_MODEL=off`. CPU로는 몇 시간 걸리니 GPU를 권합니다. Google Colab에서는 `colab_train_kobert.ipynb`를 [colab.research.google.com](https://colab.research.google.com) → 파일 → 노트 업로드로 열고 위에서부터 실행하면 됩니다(T4 GPU로 15~30분).
 
 ### ④ 결과를 메일로 보내기 (선택)

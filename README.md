@@ -241,18 +241,38 @@ http://localhost:8000
 ### (선택) AI 모델로 더 정확하게
 
 "충전이 안 돼서 당황했어요"처럼 감정 단어 없이 불만을 말하는 글은 단어 방식으로는 0점(중립)이 됩니다.
-아래를 한 번 더 설치하면, **0점인 글만** AI 모델이 긍정·부정·중립을 판정합니다. (약 1GB, 처음 켤 때 모델 약 400MB를 내려받음)
+AI 모델을 설치하면 이런 글도 문장 전체를 읽고 판정합니다. **설치하지 않아도 프로그램은 그대로 동작합니다.**
+
+**설치 (처음 한 번)** — 4단계 부품 설치를 마친 뒤, 같은 터미널에서:
 
 ```
 python3 -m pip install -r requirements-model.txt
 ```
 
-- 화면 위쪽 배지가 `✓ AI 모델`이면 켜진 것, `AI 모델 미설치`면 단어 방식으로만 동작하는 것입니다. 둘 다 정상입니다.
-- 게시글 표에서 **AI 모델 판정**, **판정 갈림**(단어 점수와 AI 판정이 다른 글)만 골라 볼 수 있습니다.
-- 회사망에서 `huggingface.co`가 막혀 있으면 모델을 받지 못해 배지에 오류가 뜨지만, 분석은 단어 방식으로 그대로 됩니다.
-- AI 허브 **감정 분류를 위한 대화 음성 데이터셋**의 CSV 파일이 있으면 KoBERT 감정 모델을 직접 학습시킬 수 있습니다: `python3 train_kobert.py 데이터폴더/*.csv`
-  CSV 3개(`4차_14606.csv`, `5차_10011.csv`, `5차년도_2차_19374.csv`)가 모두 필요합니다. 학습해 둔 모델은 [GitHub 릴리스](https://github.com/Ziikite/navercrawlerv2/releases/tag/kobert-emotion-v1)에 있어서, `models/kobert-emotion`이 없으면 서버를 처음 켤 때 자동으로 받아(약 340MB)
-  긍정·부정은 KcBERT가 그대로 판정하고 KoBERT는 감정 이름(예: 부정·분노)만 붙입니다. 카페 글 점검에서 KoBERT 단독은 질문·정보 글을 '행복'으로 봐 14/24(KcBERT 19/24)였기 때문입니다. 끄려면 `EMOTION_MODEL=off`. CPU로는 몇 시간 걸리니 GPU를 권합니다. Google Colab에서는 `colab_train_kobert.ipynb`를 [colab.research.google.com](https://colab.research.google.com) → 파일 → 노트 업로드로 열고 위에서부터 실행하면 됩니다(T4 GPU로 15~30분).
+(Windows는 `python3` 대신 `python`) 약 1GB이고 몇 분 걸립니다.
+설치 후 **처음 프로그램을 켤 때** AI 모델 두 개를 자동으로 내려받습니다(1~3분). 두 번째부터는 받지 않습니다.
+
+| AI 모델 | 하는 일 | 내려받는 곳 |
+|---|---|---|
+| KcBERT | 감정 단어가 없는 글의 **긍정·부정·중립**을 판정 | `huggingface.co` (약 400MB) |
+| KoBERT 7감정 | 긍정·부정으로 판정된 글에 **감정 이름**(공포·놀람·분노·슬픔·중립·행복·혐오)을 붙임 | 이 프로젝트의 [GitHub 릴리스](https://github.com/Ziikite/navercrawlerv2/releases/tag/kobert-emotion-v1) (약 340MB) |
+
+**켜졌는지 확인하기** — 화면 위쪽 배지를 봅니다.
+
+| 배지 | 뜻 |
+|---|---|
+| `AI 모델 로딩...` | 모델을 받는 중 (처음 한 번 1~3분) |
+| `✓ AI 모델` | 켜짐. 배지에 마우스를 올리면 사용 중인 모델 이름이 보이고, `+ 감정 KoBERT`가 있으면 두 모델 모두 켜진 것 |
+| `AI 모델 미설치` | 위 설치를 안 한 것. 단어 방식으로만 동작 (정상) |
+
+**화면에서 보이는 것**
+- 게시글 표의 감정 옆에 `AI 모델 · 분노 84%`처럼 AI가 판정한 결과와 감정 이름이 표시됩니다.
+- 게시글 표 필터에서 **AI 모델 판정**, **판정 갈림**(단어 점수와 AI 판정이 다른 글)만 골라 볼 수 있습니다.
+
+**알아 둘 것**
+- 회사망에서 `huggingface.co`나 `github.com` 다운로드가 막혀 있으면 모델을 받지 못합니다. 그래도 분석은 단어 방식으로 그대로 됩니다. 이때 검은 창에 `감정 모델 로드 실패:` 같은 메시지가 보입니다.
+- AI도 틀립니다. 카페 글 형태의 문장 24개로 점검했을 때 19개를 맞혔습니다. 사실만 적은 글("체크카드 발급 받았습니다")을 긍정으로, "좋은 줄 알았는데 별로네요" 같은 반전 문장을 긍정으로 보는 경우가 있습니다.
+- 감정 이름만 끄려면 켤 때 `EMOTION_MODEL=off python3 main.py`, AI 모델 전체를 끄려면 `SENTI_MODEL=off python3 main.py` (Mac 기준. Windows는 먼저 `set EMOTION_MODEL=off`를 입력한 뒤 `python main.py`).
 
 ### ④ 결과를 메일로 보내기 (선택)
 
@@ -351,6 +371,8 @@ navercrawler-intranet/
 ├── requirements-model.txt  # (선택) AI 감정 모델용 torch·transformers
 ├── train_kobert.py      # (선택) KoBERT 7감정 모델 학습 → models/kobert-emotion/
 ├── kobert_tok.py        # KoBERT 토크나이저 (transformers 기본값의 한글 자모 분해 문제 수정)
+├── colab_train_kobert.ipynb  # (선택) Colab GPU 학습 노트북
+├── models/              # AI 모델 (처음 켤 때 자동으로 받음, 저장소에는 없음)
 ├── data/
 │   ├── SentiWord_Dict.txt   # KNU SentiLex 감성 사전 (포함됨)
 │   ├── kosac_senti.txt      # KOSAC 감정 어휘 중 KNU에 없는 형용사 15개
@@ -360,9 +382,16 @@ navercrawler-intranet/
     └── index.html       # 대시보드 화면
 ```
 
+**AI 감정 모델 구조와 KoBERT 재학습**
+- 긍정·부정은 `SENTI_MODEL`(기본 KcBERT), 감정 이름은 `EMOTION_MODEL`(기본 `models/kobert-emotion`, 없으면 [릴리스](https://github.com/Ziikite/navercrawlerv2/releases/tag/kobert-emotion-v1)에서 자동으로 받음)이 맡습니다.
+- KoBERT로 극성까지 판정하지 않는 이유: 2026-12-07 학습본은 시험 정확도 91.6%였지만, 카페 글 24문장 점검에서 질문·정보 글을 거의 다 '행복'으로 봐 KoBERT 단독 14/24, KcBERT 19/24였습니다. (`SENTI_MODEL=models/kobert-emotion`으로 바꿀 수는 있음)
+- 재학습: AI 허브 **감정 분류를 위한 대화 음성 데이터셋**의 CSV 3개(`4차_14606.csv`, `5차_10011.csv`, `5차년도_2차_19374.csv`, 행복·놀람·중립은 세 번째 파일에만 있음)로
+  `python3 train_kobert.py CSV폴더/*.csv` → `models/kobert-emotion/`. 방법은 [이 글](https://bbarry-lee.github.io/ai-tech/KoBERT%EB%A5%BC-%ED%99%9C%EC%9A%A9%ED%95%9C-%EA%B0%90%EC%A0%95%EB%B6%84%EB%A5%98-%EB%AA%A8%EB%8D%B8-%EA%B5%AC%ED%98%84.html)과 같습니다.
+- CPU로는 약 2시간 반 걸립니다. Colab(T4 GPU, 약 25분): [colab.research.google.com](https://colab.research.google.com) → 파일 → 노트 업로드 → `colab_train_kobert.ipynb` → 런타임 유형 T4 GPU → 위 칸부터 실행 → 받은 `kobert-emotion.zip`을 `models/`에 풀기.
+
 **사용 기술**: FastAPI, kiwipiepy(Java 불필요), KNU SentiLex, [KOSAC](https://github.com/snunlp/KOSAC), (선택) [KcBERT 감정 분류 모델](https://huggingface.co/alsgyu/sentiment-analysis-fine-tuned-model), Chart.js, D3.js
 
-**바깥으로 나가는 접속**: `openapi.naver.com`, `search.naver.com`(카페), `cdnjs.cloudflare.com`(차트), `fonts.googleapis.com`(글꼴), 메일 발송 시 SMTP 서버, AI 모델 설치 시 처음 한 번 `huggingface.co`
+**바깥으로 나가는 접속**: `openapi.naver.com`, `search.naver.com`(카페), `cdnjs.cloudflare.com`(차트), `fonts.googleapis.com`(글꼴), 메일 발송 시 SMTP 서버, AI 모델 설치 시 처음 한 번 `huggingface.co`·`github.com`(릴리스)
 
 **참고**
 - 카페는 공식 API에 날짜가 없어 네이버 통합검색 카페 탭을 하루씩 조회합니다. 네이버 화면 구조가 바뀌면 `naver.py`의 `_parse_cafe_html` 수정이 필요합니다.
